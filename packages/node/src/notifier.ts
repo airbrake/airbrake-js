@@ -1,4 +1,5 @@
 import { BaseNotifier, INotice, IOptions } from '@airbrake/browser';
+import fetch from 'cross-fetch';
 import { nodeFilter } from './filter/node';
 import { Scope, ScopeManager } from './scope';
 
@@ -9,6 +10,11 @@ export class Notifier extends BaseNotifier {
   _mainScope?: Scope;
 
   constructor(opt: IOptions) {
+    const globalObject = global as NodeJS.Global & { fetch?: typeof fetch };
+    if (typeof globalObject.fetch !== 'function') {
+      globalObject.fetch = fetch;
+    }
+
     if (!opt.environment && process.env.NODE_ENV) {
       opt.environment = process.env.NODE_ENV;
     }

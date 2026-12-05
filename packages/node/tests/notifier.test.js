@@ -1,6 +1,41 @@
 import { Notifier } from '../src/notifier';
 
 describe('Notifier', () => {
+  describe('fetch', () => {
+    test('uses cross-fetch when global fetch is unavailable', () => {
+      const originalFetch = global.fetch;
+      delete global.fetch;
+
+      try {
+        new Notifier({
+          projectId: 1,
+          projectKey: 'key',
+          remoteConfig: false,
+        });
+        expect(global.fetch).toEqual(expect.any(Function));
+      } finally {
+        global.fetch = originalFetch;
+      }
+    });
+
+    test('does not replace an existing global fetch', () => {
+      const originalFetch = global.fetch;
+      const nativeFetch = jest.fn();
+      global.fetch = nativeFetch;
+
+      try {
+        new Notifier({
+          projectId: 1,
+          projectKey: 'key',
+          remoteConfig: false,
+        });
+        expect(global.fetch).toBe(nativeFetch);
+      } finally {
+        global.fetch = originalFetch;
+      }
+    });
+  });
+
   describe('configuration', () => {
     describe('performanceStats', () => {
       test('is enabled by default', () => {
