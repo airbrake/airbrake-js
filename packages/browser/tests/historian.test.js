@@ -23,6 +23,22 @@ describe('instrumentation', () => {
   let processor;
   let reporter;
   let client;
+  const xhrSend = XMLHttpRequest.prototype.send;
+
+  beforeAll(() => {
+    XMLHttpRequest.prototype.send = function () {
+      Object.defineProperties(this, {
+        readyState: { configurable: true, value: 4 },
+        status: { configurable: true, value: 200 },
+        response: { configurable: true, value: '{}' },
+      });
+      this.onreadystatechange(new Event('readystatechange'));
+    };
+  });
+
+  afterAll(() => {
+    XMLHttpRequest.prototype.send = xhrSend;
+  });
 
   beforeEach(() => {
     processor = jest.fn((data) => {
@@ -90,7 +106,6 @@ describe('instrumentation', () => {
   });
 
   describe('XHR', () => {
-    // TODO: use a mock instead of actually sending http requests
     beforeEach(() => {
       let promise = new Promise((resolve, reject) => {
         var req = new XMLHttpRequest();
