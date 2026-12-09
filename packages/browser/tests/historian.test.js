@@ -1,6 +1,11 @@
-let { fetch, Request } = require('cross-fetch');
+class Request {
+  constructor(url, opts = {}) {
+    this.url = url;
+    this.method = opts.method || 'GET';
+  }
+}
 
-window.fetch = fetch;
+window.fetch = () => Promise.resolve({ status: 200 });
 
 import { Notifier } from '../src/notifier';
 
@@ -18,6 +23,22 @@ describe('instrumentation', () => {
   let processor;
   let reporter;
   let client;
+  const xhrSend = XMLHttpRequest.prototype.send;
+
+  beforeAll(() => {
+    XMLHttpRequest.prototype.send = function () {
+      Object.defineProperties(this, {
+        readyState: { configurable: true, value: 4 },
+        status: { configurable: true, value: 200 },
+        response: { configurable: true, value: '{}' },
+      });
+      this.onreadystatechange(new Event('readystatechange'));
+    };
+  });
+
+  afterAll(() => {
+    XMLHttpRequest.prototype.send = xhrSend;
+  });
 
   beforeEach(() => {
     processor = jest.fn((data) => {
@@ -85,7 +106,6 @@ describe('instrumentation', () => {
   });
 
   describe('XHR', () => {
-    // TODO: use a mock instead of actually sending http requests
     beforeEach(() => {
       let promise = new Promise((resolve, reject) => {
         var req = new XMLHttpRequest();
@@ -122,7 +142,6 @@ describe('instrumentation', () => {
   });
 
   describe('fetch', () => {
-    // TODO: use a mock instead of actually sending http requests
     describe('simple fetch', () => {
       beforeEach(() => {
         let promise = window.fetch('https://httpbin.org/get');
